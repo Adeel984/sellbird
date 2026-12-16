@@ -20,7 +20,7 @@ import imaplib
 import logging
 from dataclasses import asdict, dataclass, field
 from email.message import EmailMessage
-from email.utils import formataddr, make_msgid, parseaddr
+from email.utils import formataddr, formatdate, make_msgid, parseaddr
 
 import aiosmtplib
 
@@ -168,6 +168,8 @@ class SmtpImapProvider(MailProvider):
             msg[name] = value
         message_id = make_msgid(domain=address.split("@")[-1])
         msg["Message-ID"] = message_id
+        # Not every server adds a missing Date, and mail without one looks like spam.
+        msg["Date"] = formatdate(localtime=True)
         if in_reply_to:
             msg["In-Reply-To"] = in_reply_to
             msg["References"] = in_reply_to

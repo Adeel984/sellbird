@@ -3,6 +3,7 @@
 Most SMTP servers don't keep one, so a person checking Sent saw nothing.
 """
 
+from email.utils import parsedate_to_datetime
 from types import SimpleNamespace
 
 import pytest
@@ -78,3 +79,16 @@ async def test_gmail_files_its_own_copy(monkeypatch):
     p = provider(monkeypatch, [b'(\\Sent) "/" Sent'], host="smtp.gmail.com")
     await p.send_email("lee@example.net", "Hello", "Hi.")
     assert FakeImap.instances == []
+
+
+@pytest.mark.asyncio
+async def test_every_email_carries_a_date(monkeypatch):
+    p = provider(monkeypatch, [])
+    sent = []
+
+    async def fake_send(msg, **kw):
+        sent.append(msg)
+
+    monkeypatch.setattr(smtp_mail.aiosmtplib, "send", fake_send)
+    await p.send_email("lee@example.net", "Hello", "Hi.")
+    assert parsedate_to_datetime(sent[0]["Date"]).tzinfo is not None
